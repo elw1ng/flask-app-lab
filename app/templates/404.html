@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="content-card text-center py-5" aria-labelledby="not-found-title">
+    <p class="display-1 fw-bold mb-0">404</p>
+    <h1 id="not-found-title">Сторінку не знайдено</h1>
+    <p class="muted">Можливо, адресу змінено або такої сторінки ніколи не існувало.</p>
+    <a class="btn btn-accent" href="{{ url_for('main') }}">На головну</a>
+  </section>
+{% endblock %}

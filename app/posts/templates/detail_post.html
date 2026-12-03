@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block css %}
+  <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+{% endblock %}
+
+{% block content %}
+  <article class="post-detail" aria-labelledby="post-title">
+    <span class="post-category">{{ post.category.value }}</span>
+    <h1 id="post-title">{{ post.title }}</h1>
+    <div class="post-meta">
+      <span>Автор: {{ post.author }}</span>
+      <time datetime="{{ post.posted.isoformat() }}">{{ post.posted.strftime('%d.%m.%Y %H:%M') }}</time>
+      <span>{{ 'Активний' if post.is_active else 'Чернетка' }}</span>
+    </div>
+    <img class="post-detail-image" src="{{ url_for('posts.static', filename='img/default.jpg') }}" alt="Ілюстрація до поста">
+    <div class="post-content">{{ post.content }}</div>
+    <div class="post-actions">
+      <a class="btn btn-accent" href="{{ url_for('posts.update', post_id=post.id) }}">Редагувати</a>
+      <a class="btn btn-outline-danger" href="{{ url_for('posts.delete', post_id=post.id) }}">Видалити</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('posts.index') }}">Усі пости</a>
+    </div>
+  </article>
+{% endblock %}

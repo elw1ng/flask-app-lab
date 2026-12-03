@@ -2,11 +2,9 @@ from pathlib import Path
 
 from tinydb import Query, TinyDB
 
-from .. import app
-
-
-Path(app.instance_path).mkdir(parents=True, exist_ok=True)
-db = TinyDB(Path(app.instance_path) / "products.json")
+instance_path = Path(__file__).resolve().parents[2] / "instance"
+instance_path.mkdir(parents=True, exist_ok=True)
+db = TinyDB(instance_path / "products.json")
 products_table = db.table("products")
 Product = Query()
 

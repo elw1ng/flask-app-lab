@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block css %}
+  <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+{% endblock %}
+
+{% block content %}
+  <section aria-labelledby="posts-title">
+    <div class="posts-heading">
+      <div>
+        <p class="eyebrow">BLUEPRINT · POSTS</p>
+        <h1 id="posts-title">Публікації</h1>
+        <p class="muted">Новини, статті та корисні матеріали.</p>
+      </div>
+      <a class="btn btn-accent" href="{{ url_for('posts.create') }}">Додати пост</a>
+    </div>
+
+    <div class="posts-grid">
+      {% for post in posts %}
+        <article class="post-card">
+          <img class="post-card-image" src="{{ url_for('posts.static', filename='img/default.jpg') }}" alt="Ілюстрація до поста">
+          <div class="post-card-body">
+            <span class="post-category">{{ post.category.value }}</span>
+            <h2>{{ post.title }}</h2>
+            <time datetime="{{ post.posted.isoformat() }}">{{ post.posted.strftime('%d.%m.%Y %H:%M') }}</time>
+            <p>{{ post.content[:100] }}</p>
+            <a class="btn btn-outline-primary" href="{{ url_for('posts.detail', post_id=post.id) }}">Читати далі</a>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty-posts">
+          <h2>Постів поки немає</h2>
+          <p>Створіть першу публікацію за допомогою кнопки вище.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

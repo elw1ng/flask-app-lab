@@ -1,14 +1,16 @@
 import logging
 from pathlib import Path
 
-from flask import flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 
-from . import app
 from .forms import ContactForm
 
 
+main_bp = Blueprint("main", __name__)
+
+
 def _get_contact_logger():
-    log_dir = Path(app.root_path).parent / "logs"
+    log_dir = Path(current_app.root_path).parent / "logs"
     log_dir.mkdir(exist_ok=True)
 
     logger = logging.getLogger("contact_form")
@@ -20,23 +22,23 @@ def _get_contact_logger():
     return logger
 
 
-@app.route("/")
+@main_bp.route("/", endpoint="main")
 def main():
     return render_template("index.html", title="Головна")
 
 
-@app.route("/homepage")
+@main_bp.route("/homepage", endpoint="home")
 def home():
     agent = request.user_agent.string or "Браузер не визначено"
     return render_template("homepage.html", title="Домашня сторінка", agent=agent)
 
 
-@app.route("/resume")
+@main_bp.route("/resume", endpoint="resume")
 def resume():
     return render_template("resume.html", title="Резюме")
 
 
-@app.route("/contacts", methods=["GET", "POST"])
+@main_bp.route("/contacts", methods=["GET", "POST"], endpoint="contacts")
 def contacts():
     form = ContactForm()
     if request.method == "POST":

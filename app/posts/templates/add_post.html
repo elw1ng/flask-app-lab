@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+
+{% block content %}
+  <section class="content-card product-form-card" aria-labelledby="post-form-title">
+    <p class="eyebrow">BLUEPRINT · POSTS</p>
+    <h1 id="post-form-title">{{ heading }}</h1>
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.title) }}
+      {{ render_field(form.content) }}
+      {{ render_field(form.publish_date) }}
+      {{ render_field(form.category, input_class="form-select") }}
+      <div class="form-check mb-3">
+        {{ form.enabled(class_="form-check-input") }}
+        {{ form.enabled.label(class_="form-check-label") }}
+        {% for error in form.enabled.errors %}
+          <div class="text-danger small">{{ error }}</div>
+        {% endfor %}
+      </div>
+      {{ form.submit(class_="btn btn-accent") }}
+      {% if post %}
+        <a class="btn btn-outline-secondary" href="{{ url_for('posts.detail', post_id=post.id) }}">Скасувати</a>
+      {% else %}
+        <a class="btn btn-outline-secondary" href="{{ url_for('posts.index') }}">Скасувати</a>
+      {% endif %}
+    </form>
+  </section>
+{% endblock %}

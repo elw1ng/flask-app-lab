@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="content-card text-center" aria-labelledby="delete-title">
+    <p class="eyebrow">ПІДТВЕРДЖЕННЯ</p>
+    <h1 id="delete-title">Видалити пост?</h1>
+    <p>Ви дійсно хочете видалити <strong>«{{ post.title }}»</strong>? Цю дію неможливо скасувати.</p>
+    <form method="POST" class="d-flex justify-content-center gap-2 flex-wrap">
+      {{ form.hidden_tag() }}
+      {{ form.submit(class_="btn btn-danger") }}
+      <a class="btn btn-outline-secondary" href="{{ url_for('posts.detail', post_id=post.id) }}">Скасувати</a>
+    </form>
+  </section>
+{% endblock %}
