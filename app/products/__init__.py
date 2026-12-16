@@ -7,4 +7,5 @@ products_bp = Blueprint(
     template_folder="templates/products",
 )
 
-from . import views
+from . import models  # noqa: F401, E402
+from . import views  # noqa: F401, E402

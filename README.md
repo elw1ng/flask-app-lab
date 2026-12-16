@@ -1,75 +1,93 @@
-# Лабораторна робота №6. ORM, SQLAlchemy та CRUD
+# Лабораторна робота №7. Зв'язки. Міграції (Relations & Migrations)
 
-Вебзастосунок для керування публікаціями на Flask із використанням SQLAlchemy 2.0, Flask-SQLAlchemy, Flask-Migrate, Flask-WTF, Blueprints, Jinja2 та Bootstrap 5.
+Вебзастосунок для керування товарами на Flask із використанням SQLAlchemy 2.0, Flask-SQLAlchemy та Flask-Migrate: моделі `Product` і `Category` зі зв'язком один-до-багатьох (one-to-many), міграції схеми з конвенцією найменування обмежень, ручна міграція для вставки даних.
 
 ## 1. Гілка виконання роботи
 
-**[github.com/elw1ng/flask-app-lab/tree/lab6](https://github.com/elw1ng/flask-app-lab/tree/lab6)**
+**[github.com/elw1ng/flask-app-lab/tree/lab7](https://github.com/elw1ng/flask-app-lab/tree/lab7)**
 
-## 2. Частина 2 — робота з моделлю у Flask Shell
+## 2. Частина 1 — модель Product і початкова міграція
 
-Створення таблиць через `db.create_all()`, додавання постів, SELECT-запити, видалення одного поста, перевірка результату та очищення бази через `db.drop_all()`.
+Створено модель `Product` (id, name String(100) NOT NULL, price Float NOT NULL) у `app/products/models.py`. Виконано `flask db init` (вже було виконано раніше — не повторюємо), `flask db migrate -m "Add Product"` та `flask db upgrade`. У БД додано два продукти через Flask Shell: Pc (700.00) і MAC (500.00).
 
-![Виконання CRUD-операцій у Flask Shell](docs/screenshots/02-flask-shell-crud.png)
+## 3. Частина 2 — модель Category і зв'язок один-до-багатьох
 
-## 3. Частина 3 — міграції Flask-Migrate
+Створено модель `Category` (id, name String(128) UNIQUE NOT NULL) зі зв'язком `products` back_populates до `Product`; у `Product` додано поле `category_id` ForeignKey → `categories.id` та відношення `category`. Виконано `flask db migrate -m "Add category"`, виправлено ім'я FK-обмеження у файлі міграції (None → 'category_id') і застосовано `flask db upgrade`. Перевірено: `flask db check` — «No new upgrade operations detected». При відкаті виявлено помилку при видаленні обмеження, виправлено `drop_constraint(..., type_='foreignkey')` у downgrade і повторно виконано `flask db downgrade` (успішно).
 
-### Початкова міграція
+## 4. Частина 3 — конвенція найменування обмежень
 
-Виконано команди `flask db init`, `flask db migrate -m "Initial migration"` та `flask db upgrade`.
+У `app/__init__.py` додано MetaData з naming_convention для Base: ix, uq, ck, fk, pk (pk → 'pk_%(table_name)s', uq → 'uq_%(table_name)s_%(column_0_name)s', fk → 'fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s' тощо). Після відкату (Частина 2) видалено застарілий файл міграції `a0b8f9f3ea3c_add_category.py` і створено нову міграцію `flask db migrate -m "Add category attempt #2"` — у файлі коректно згенеровано обмеження `pk_categories`, `uq_categories_name` та FK `fk_products_category_id_categories`. Застосовано `flask db upgrade`; `flask db check` підтверджує синхронізацію («No new upgrade operations detected»).
 
-![Ініціалізація Flask-Migrate і початкова міграція](docs/screenshots/03-migrations-initial.png)
+## 5. Частина 4 — поле active у Product
 
-### Оновлення моделі
+У моделі додано `active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)`. Команда `flask db check` повертає помилку «New upgrade operations detected» (очікувано). Створено міграцію `flask db migrate -m "Add active column to products"` — у файлі згенеровано просте додавання колонки без server_default. Команда `flask db upgrade` завершилася помилкою «Cannot add a NOT NULL column with default value NULL» (очікувано). У файл міграції додано `server_default=sa.true()` до нової колонки; після цього `flask db check` показує «Target database is not up to date», `flask db current` → 095c452fd751, `flask db heads` → e205d8ba5cee (розбіжність очікувана). Застосовано `flask db upgrade` — успішно; `flask db check` підтверджує синхронізацію.
 
-Після додавання полів `is_active` та `author` створено й застосовано другу міграцію. Команда `flask db current` підтверджує актуальний стан бази даних.
+## 6. Частина 5 — заповнення БД через Flask Shell
 
-![Міграція полів is_active і author](docs/screenshots/04-migrations-update.png)
+Через `flask shell` додано: iPhone 15 (999.99, active=True за замовчуванням) та Gaming Laptop (1500.00, active=False, category=Laptops). Перевірено зв'язки: `product.category.name` → 'Laptops'; `laptops.products` → ['Gaming Laptop'].
 
-## 4. Частина 6 — ручне тестування інтерфейсу
+## 7. Частина 6 — поле created_at у Product
 
-### Додавання поста
+У моделі додано `created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)`. Створено міграцію `flask db migrate -m "Add created_at"` — у файлі згенеровано просте додавання колонки без server_default. Команда `flask db upgrade` завершилася помилкою «Cannot add a NOT NULL column with default value NULL» (очікувано). У файл міграції додано `server_default=sa.text("CURRENT_TIMESTAMP")`; застосовано `flask db upgrade` — успішно. Потім виконано відкат `flask db downgrade` і видалено файл міграції, у моделі змінено поле на `server_default=func.now()` (from sqlalchemy import func). Створено нову міграцію `flask db migrate -m "Add created_at with server_default"` — у файлі коректно згенеровано `server_default=sa.text('(CURRENT_TIMESTAMP)')`; застосовано `flask db upgrade` — успішно, усі продукти мають значення created_at (заповнене CURRENT_TIMESTAMP для існуючих рядків).
 
-Форма `/post/create` із заповненими полями заголовка, тексту, дати публікації, категорії та ознаки активності.
+## 8. Частина 7 — ручна міграція для вставки даних
 
-![Додавання нового поста](docs/screenshots/05-add-post.png)
+Оскільки модель і БД вже синхронізовані, Alembic не генерує нову міграцію через `flask db migrate`. Створено порожній файл командою `flask db revision -m "Insert data into products table"` і вручну замінено функції upgrade()/downgrade() кодом bulk_insert (за зразком із посилання у завданні, адаптованим до поточного стану БД: id категорій визначаються динамічно через SELECT, оскільки 'Laptops' уже займає id=1). Застосовано `flask db upgrade` — успішно; дані з'явилися у таблицях (Electronics/Books/Clothing + Laptop, Smartphone LG, Novel, T-Shirt).
 
-### Редагування поста
+## 9. Остаточні скріни: схема таблиць та дані БД
 
-Форма `/post/<id>/update` автоматично заповнюється наявними даними. Після зміни значень оновлення зберігаються в SQLite через SQLAlchemy ORM.
+### Схема таблиць
 
-![Редагування існуючого поста](docs/screenshots/06-edit-post.png)
+```sql
+CREATE TABLE "products" (
+    id INTEGER NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    price FLOAT NOT NULL,
+    category_id INTEGER,
+    active BOOLEAN DEFAULT 1 NOT NULL,
+    created_at DATETIME DEFAULT (CURRENT_TIMESTAMP) NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_products_category_id_categories FOREIGN KEY(category_id) REFERENCES categories (id)
+);
 
-### Відображення постів
-
-Сторінка `/post` відображає активні пости у вигляді карток, відсортованих за датою публікації у зворотному порядку.
-
-![Список опублікованих постів](docs/screenshots/07-posts-list.png)
-
-### Видалення поста
-
-Маршрут `/post/<id>/delete` відображає сторінку підтвердження. Остаточне видалення виконується лише POST-запитом.
-
-![Підтвердження видалення поста](docs/screenshots/08-delete-post.png)
-
-## 5. Модульні тести
-
-Тести розташовані в `tests/test_posts.py` та охоплюють створення, валідацію, визначення автора, перегляд списку й окремого поста, редагування, видалення й обробку 404. Додатково запущено тести попередніх лабораторних.
-
-```bash
-python -m unittest discover -s tests -v
+CREATE TABLE "categories" (
+    id INTEGER NOT NULL,
+    name VARCHAR(128) NOT NULL,
+    CONSTRAINT pk_categories PRIMARY KEY (id),
+    CONSTRAINT uq_categories_name UNIQUE (name)
+);
 ```
 
-**Результат: 15 тестів виконано успішно — OK.**
+### Дані у таблиці products
 
-![Результат виконання модульних тестів](docs/screenshots/09-unit-tests.png)
+| id | name | price | active | created_at | category |
+|----|------|-------|--------|-----------|----------|
+| 1 | Pc | 700.00 | True | 2026-12-16 00:59:43 | — |
+| 2 | MAC | 500.00 | True | 2026-12-16 00:59:43 | — |
+| 3 | iPhone 15 | 999.99 | True | 2026-12-16 00:59:43 | — |
+| 4 | Gaming Laptop | 1500.00 | False | 2026-12-16 00:59:43 | Laptops |
+| 5 | Laptop | 1200.00 | True | 2026-12-16 01:14:35 | Electronics |
+| 6 | Smartphone LG | 800.00 | True | 2026-12-16 01:14:35 | Electronics |
+| 7 | Novel | 20.00 | True | 2026-12-16 01:14:35 | Books |
+| 8 | T-Shirt | 25.00 | False | 2026-12-16 01:14:35 | Clothing |
 
-## Запуск проєкту
+### Дані у таблиці categories
 
-```bash
-python -m pip install -r requirements.txt
-flask db upgrade
-flask run
+| id | name |
+|----|------|
+| 1 | Laptops |
+| 2 | Electronics |
+| 3 | Books |
+| 4 | Clothing |
+
+## 10. Остаточний скрін історії міграцій (`flask db history`)
+
+```text
+d5bb76ea0234 -> 6442a7bfe12b (head), Insert data into products table
+e205d8ba5cee -> d5bb76ea0234, Add created_at with server_default
+095c452fd751 -> e205d8ba5cee, Add active column to products
+be6656dec10a -> 095c452fd751, Add category attempt #2
+2335d3ce348c -> be6656dec10a, Add Product
+31d0b28c363c -> 2335d3ce348c, add is_active, author
+<base> -> 31d0b28c363c, Initial migration
 ```
-
-Після запуску список публікацій доступний за адресою `http://127.0.0.1:5000/post`.
