@@ -11,6 +11,8 @@
       {{ render_field(form.content) }}
       {{ render_field(form.publish_date) }}
       {{ render_field(form.category, input_class="form-select") }}
+      {{ render_field(form.author_id, input_class="form-select") }}
+      {{ render_field(form.tags, input_class="form-select") }}
       <div class="form-check mb-3">
         {{ form.enabled(class_="form-check-input") }}
         {{ form.enabled.label(class_="form-check-label") }}

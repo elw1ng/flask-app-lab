@@ -2,7 +2,8 @@ import unittest
 from datetime import datetime
 
 from app import create_app, db
-from app.posts.models import Category, Post
+from app.posts.models import Category, Post, Tag
+from app.users.models import User
 
 
 class PostCRUDTestCase(unittest.TestCase):
@@ -11,6 +12,13 @@ class PostCRUDTestCase(unittest.TestCase):
         self.context = self.app.app_context()
         self.context.push()
         db.create_all()
+        self.user1 = User(username="student", email="student@example.test")
+        self.user1.set_password("test-password")
+        self.user2 = User(username="second", email="second@example.test")
+        self.user2.set_password("test-password")
+        self.tags = [Tag(name=name) for name in ("Tech", "Art", "Science")]
+        db.session.add_all([self.user1, self.user2, *self.tags])
+        db.session.commit()
         self.client = self.app.test_client()
 
     def tearDown(self):
@@ -24,6 +32,8 @@ class PostCRUDTestCase(unittest.TestCase):
             content=kwargs.pop("content", "Test content"),
             posted=kwargs.pop("posted", datetime(2026, 12, 3, 12, 0)),
             category=kwargs.pop("category", Category.TECH),
+            user=kwargs.pop("user", self.user1),
+            tags=kwargs.pop("tags", []),
             **kwargs,
         )
         db.session.add(post)
@@ -37,29 +47,36 @@ class PostCRUDTestCase(unittest.TestCase):
             "enabled": "y",
             "publish_date": "2026-12-03T14:30",
             "category": "TECH",
+            "author_id": str(self.user1.id),
+            "tags": [],
         }
         data.update(overrides)
         return data
 
-    def test_create_post_and_session_author(self):
-        with self.client.session_transaction() as session:
-            session["username"] = "student"
-
-        response = self.client.post("/post/create", data=self.form_data())
+    def test_create_post_saves_selected_author_and_tags(self):
+        response = self.client.post(
+            "/post/create",
+            data=self.form_data(
+                author_id=str(self.user2.id),
+                tags=[str(self.tags[0].id), str(self.tags[1].id)],
+            ),
+        )
 
         self.assertEqual(response.status_code, 302)
         post = db.session.scalar(db.select(Post).filter_by(title="Created from form"))
         self.assertIsNotNone(post)
-        self.assertEqual(post.author, "student")
+        self.assertEqual(post.user, self.user2)
+        self.assertEqual({tag.name for tag in post.tags}, {"Tech", "Art"})
         self.assertEqual(post.category, Category.TECH)
         self.assertTrue(post.is_active)
 
-    def test_create_post_defaults_to_anonymous_author(self):
-        response = self.client.post("/post/create", data=self.form_data())
+    def test_post_form_loads_authors_and_tags_from_database(self):
+        response = self.client.get("/post/create")
 
-        self.assertEqual(response.status_code, 302)
-        post = db.session.scalar(db.select(Post))
-        self.assertEqual(post.author, "Anonymous")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"student", response.data)
+        self.assertIn(b"second", response.data)
+        self.assertIn(b"Science", response.data)
 
     def test_create_post_validates_required_fields(self):
         response = self.client.post(
@@ -82,7 +99,7 @@ class PostCRUDTestCase(unittest.TestCase):
         self.assertLess(page.index("Newest"), page.index("Older"))
 
     def test_detail_displays_full_post(self):
-        post = self.add_post("Detailed post", author="student")
+        post = self.add_post("Detailed post", tags=[self.tags[0]])
 
         response = self.client.get(f"/post/{post.id}")
         page = response.get_data(as_text=True)
@@ -91,6 +108,7 @@ class PostCRUDTestCase(unittest.TestCase):
         self.assertIn("Detailed post", page)
         self.assertIn("Test content", page)
         self.assertIn("student", page)
+        self.assertIn("Tech", page)
         self.assertIn("tech", page)
 
     def test_update_post_changes_database_values(self):
@@ -103,6 +121,8 @@ class PostCRUDTestCase(unittest.TestCase):
                 content="Updated content",
                 category="NEWS",
                 publish_date="2026-11-20T10:15",
+                author_id=str(self.user2.id),
+                tags=[str(self.tags[2].id)],
             ),
         )
 
@@ -112,6 +132,8 @@ class PostCRUDTestCase(unittest.TestCase):
         self.assertEqual(updated.content, "Updated content")
         self.assertEqual(updated.category, Category.NEWS)
         self.assertEqual(updated.posted, datetime(2026, 11, 20, 10, 15))
+        self.assertEqual(updated.user, self.user2)
+        self.assertEqual([tag.name for tag in updated.tags], ["Science"])
 
     def test_update_form_contains_existing_values(self):
         post = self.add_post()

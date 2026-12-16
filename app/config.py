@@ -11,6 +11,12 @@ class Config:
         "DATABASE_URL", "sqlite:///data.sqlite"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ECHO = os.environ.get("SQLALCHEMY_ECHO", "").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
 
 
 class DevelopmentConfig(Config):
