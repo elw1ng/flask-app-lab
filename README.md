@@ -38,6 +38,8 @@
 
 ### Схема таблиць
 
+![Схема таблиць categories і products у DB Browser for SQLite](docs/screenshots/lab7/database-schema.png)
+
 ```sql
 CREATE TABLE "products" (
     id INTEGER NOT NULL,
@@ -60,6 +62,8 @@ CREATE TABLE "categories" (
 
 ### Дані у таблиці products
 
+![Рядки таблиці products у DB Browser for SQLite](docs/screenshots/lab7/products-data.png)
+
 | id | name | price | active | created_at | category |
 |----|------|-------|--------|-----------|----------|
 | 1 | Pc | 700.00 | True | 2026-12-16 00:59:43 | — |
@@ -73,6 +77,8 @@ CREATE TABLE "categories" (
 
 ### Дані у таблиці categories
 
+![Рядки таблиці categories у DB Browser for SQLite](docs/screenshots/lab7/categories-data.png)
+
 | id | name |
 |----|------|
 | 1 | Laptops |
@@ -81,6 +87,8 @@ CREATE TABLE "categories" (
 | 4 | Clothing |
 
 ## 10. Остаточний скрін історії міграцій (`flask db history`)
+
+![Перевірка стану бази та історія міграцій Flask-Migrate](docs/screenshots/lab7/migration-history.png)
 
 ```text
 d5bb76ea0234 -> 6442a7bfe12b (head), Insert data into products table
